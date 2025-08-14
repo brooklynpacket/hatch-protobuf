@@ -135,7 +135,7 @@ def get_imports(file: zipfile.Path) -> List[str]:
         words = line.split()
         try:
             if words[0] in ("from", "import"):
-                imports.append(words[1])
+                imports.append(words)
         except IndexError:
             pass
     return imports
@@ -195,8 +195,46 @@ def test_no_pyi():
             assert {p.name for p in module_dir.iterdir()} == {
                 *COMMON_WHEEL_FILES,
                 "helloworld_pb2.py",
+                "helloworld_pb2.pyi",
                 "helloworld_pb2_grpc.py",
             }
+
+
+def test_relative_imports():
+    """Check that enabling the relative import option works."""
+    with tempfile.TemporaryDirectory() as project_dir_str:
+        project_dir = Path(project_dir_str)
+
+        create_root_project_files(
+            project_dir,
+            {
+                "relative_import": True,
+                "proto_paths": ["test_project"],
+                "output_path": "test_project",
+            })
+        create_module_dir((test_project_path := project_dir / "test_project"), with_proto=True)
+        proto = importlib.resources.read_text("tests", "person.proto")
+        (test_project_path / "person.proto").write_text(proto)
+        build_wheel(project_dir)
+        with open_wheel(project_dir) as wheel:
+            module_dir = get_module_dir(wheel)
+
+            assert {p.name for p in module_dir.iterdir()} == {
+                *COMMON_WHEEL_FILES,
+                "person.proto",
+                "person_pb2.py",
+                "person_pb2.pyi",
+                "person_pb2_grpc.py",
+                "helloworld_pb2.py",
+                "helloworld_pb2.pyi",
+                "helloworld_pb2_grpc.py",
+            }
+            for file in module_dir.iterdir():
+                if file.name.endswith(".py") or file.name.endswith(".pyi"):
+                    for imp in get_imports(file):
+                        if not imp[-1].endswith("_pb2"):
+                            continue
+                        assert imp[0] == 'from', f"{file.name}: {imp} starts with 'import'"
 
 
 def test_custom_generator():
@@ -280,9 +318,9 @@ def test_src_subdir():
             for file in module_dir.iterdir():
                 if file.name.endswith(".py") or file.name.endswith(".pyi"):
                     for imp in get_imports(file):
-                        assert not imp.startswith(
+                        assert not imp[1].startswith(
                             "src."
-                        ), f"{file.name}: {imp} starts with 'src.'"
+                        ), f"{file.name}: {imp[1]} starts with 'src.'"
 
 
 def test_input_dir_different_from_output_dir():

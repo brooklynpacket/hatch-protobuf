@@ -1,3 +1,4 @@
+import re
 import shlex
 import subprocess
 import sys
@@ -109,6 +110,18 @@ class ProtocHook(BuildHookInterface):
 
         self.app.display_debug(f"Running {shlex.join(args)}")
         subprocess.run(args, cwd=self._root_path, check=True)
+
+        if self._get_bool_conf("relative_import", False):
+            # Compile the regex pattern
+            IMPORT_PATTERN = re.compile(r'^(import.*_pb2)', flags=re.MULTILINE)
+
+            for output in self._files.outputs:
+                if output.suffix not in ['.py', '.pyi']:
+                    continue
+
+                # Fix imports to be relative in the generated proto python files
+                new_content = re.sub(IMPORT_PATTERN, r'from . \1', output.read_text())
+                output.write_text(new_content)
 
         build_data["artifacts"] += [p.as_posix() for p in self._files.outputs]
 

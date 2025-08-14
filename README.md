@@ -15,14 +15,15 @@ dependencies = ["hatch-protobuf"]
 There are a few options that can be set in the `[tool.hatch.build.hooks.protobuf]`
 section:
 
-| Key | Default | Description |
-| --- | ------- | ----------- |
-| `generate_grpc` | `true` | Whether to generate gRPC output files. |
-| `generate_pyi` | `true` | Whether to generate .pyi output files. Note that these are not generated for the gRPC output. You may want to use mypy-protobuf instead. |
+| Key | Default | Description                                                                                                                                                                                                                                                           |
+| --- | ------- |-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `generate_grpc` | `true` | Whether to generate gRPC output files.                                                                                                                                                                                                                                |
+| `generate_pyi` | `true` | Whether to generate .pyi output files. Note that these are not generated for the gRPC output. You may want to use mypy-protobuf instead.                                                                                                                              |
 | `import_site_packages` | `false` | Adds your Python `site-packages` directory to `--proto_path`, so you can [`import` `.proto` files from installed Python packages](#import-proto-files-from-site-packages). This *does not* add individual `.proto` files in `site-packages` as arguments to `protoc`. |
-| `proto_paths` | `["."]` or `["src"]` | An array of paths to search for `.proto` files. Also passed as `--proto_path` arguments to `protoc`. This does not follow symlinks. |
-| `output_path` | `"."` or `"src"` | The default output directory. This can be overridden on a per-generator basis for custom generators. |
-| `library_paths` | `[]` | Similar to `proto_paths`, but **without** building the `_pb2.py` files, allowing imports from `.proto`s not included in the Python `site-packages` directory. |
+| `proto_paths` | `["."]` or `["src"]` | An array of paths to search for `.proto` files. Also passed as `--proto_path` arguments to `protoc`. This does not follow symlinks.                                                                                                                                   |
+| `output_path` | `"."` or `"src"` | The default output directory. This can be overridden on a per-generator basis for custom generators.                                                                                                                                                                  |
+| `library_paths` | `[]` | Similar to `proto_paths`, but **without** building the `_pb2.py` files, allowing imports from `.proto`s not included in the Python `site-packages` directory.                                                                                                         |
+| `relative_import` | `false` | Modify the imports in the generated files to start with `from .` so you can use `from output_dir` `import YOUR_PROTOBUF_CLASS`.                                                                                                                                       |
 
 Hatch-protobuf will guess whether to use "src" as the default input/output directory in
 a similar way to the [wheel builder][wheel-builder-defaults]. If
