@@ -1,0 +1,9 @@
+syntax="proto3";
+
+package world;
+
+import "helloworld.proto";
+
+message WaveRequest {
+  HelloRequest request = 1;
+}
